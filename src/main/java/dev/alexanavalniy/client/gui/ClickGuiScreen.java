@@ -292,7 +292,7 @@ public final class ClickGuiScreen extends Screen {
         if (selectedModule != null) {
             List<ModuleSetting> settings = selectedModule.settings();
             int listY = panelTop + 49 + 18 + 19 + 24 + 34 + 16;
-            int visible = 6;
+            int visible = 5;
             for (int i = settingScroll; i < Math.min(settings.size(), settingScroll + visible); i++) {
                 int rowY = listY + (i - settingScroll) * 43;
                 if (inside(mouseX, mouseY, settingsX, rowY, 279, 37)) {
