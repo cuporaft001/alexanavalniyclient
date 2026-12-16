@@ -2,6 +2,7 @@ package dev.alexanavalniy.client.module;
 
 import dev.alexanavalniy.client.modules.DefaultModules;
 import dev.alexanavalniy.client.modules.ExtendedModules;
+import dev.alexanavalniy.client.modules.InventoryModules;
 import dev.alexanavalniy.client.modules.GameplayModules;
 import dev.alexanavalniy.client.modules.PerformanceModules;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,7 @@ public final class ModuleManager {
         MODULES.addAll(PerformanceModules.create());
         MODULES.addAll(GameplayModules.create());
         MODULES.addAll(ExtendedModules.create());
+        MODULES.addAll(InventoryModules.create());
         refreshCaches();
     }
 
