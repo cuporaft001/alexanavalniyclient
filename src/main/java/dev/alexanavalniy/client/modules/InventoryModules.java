@@ -136,7 +136,7 @@ public final class InventoryModules {
                     }
 
                     Equippable equippable = candidate.get(DataComponents.EQUIPPABLE);
-                    if (equippable == null || equippable.slot() != slot || !player.canEquip(candidate, slot)) {
+                    if (equippable == null || equippable.slot() != slot) {
                         continue;
                     }
 
