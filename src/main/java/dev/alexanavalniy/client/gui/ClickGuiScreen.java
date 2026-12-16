@@ -200,7 +200,7 @@ public final class ClickGuiScreen extends Screen {
 
         List<ModuleSetting> settings = selectedModule.settings();
         int rowHeight = 43;
-        int visible = 6;
+        int visible = 5;
         int maxScroll = Math.max(0, settings.size() - visible);
         settingScroll = Math.max(0, Math.min(settingScroll, maxScroll));
         graphics.drawString(font, "OPTIONS  " + settings.size(), x, y,
@@ -307,6 +307,7 @@ public final class ClickGuiScreen extends Screen {
                     } else {
                         setting.adjust(1);
                     }
+                    ModuleManager.refreshCaches();
                     ConfigManager.save();
                     return true;
                 }
@@ -359,7 +360,7 @@ public final class ClickGuiScreen extends Screen {
         if (inside(mouseX, mouseY, panelLeft + 490, panelTop + 150, 292, 270)
                 && selectedModule != null) {
             settingScroll = Math.max(0, Math.min(
-                    Math.max(0, selectedModule.settings().size() - 6), settingScroll + direction));
+                    Math.max(0, selectedModule.settings().size() - 5), settingScroll + direction));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
