@@ -26,6 +26,7 @@ public final class ClickGuiScreen extends Screen {
 
     private Category selectedCategory = Category.COMBAT;
     private Module bindingModule;
+    private int moduleScroll;
     private int panelLeft;
     private int panelTop;
 
@@ -64,7 +65,7 @@ public final class ClickGuiScreen extends Screen {
         drawCategories(graphics, mouseX, mouseY);
         drawModules(graphics, mouseX, mouseY);
 
-        graphics.drawString(font, "LMB toggle   •   RMB bind   •   ESC clear bind",
+        graphics.drawString(font, "LMB toggle   •   RMB bind   •   wheel scroll   •   ESC clear",
                 panelLeft + 154, bottom - 25, MUTED_COLOR, false);
     }
 
@@ -99,6 +100,10 @@ public final class ClickGuiScreen extends Screen {
         int cardHeight = 53;
         int gapX = 12;
         int gapY = 10;
+        int totalRows = (modules.size() + 1) / 2;
+        int visibleRows = 4;
+        int maxScroll = Math.max(0, totalRows - visibleRows);
+        moduleScroll = Math.max(0, Math.min(moduleScroll, maxScroll));
 
         graphics.drawString(font, selectedCategory.title().toUpperCase(), startX, panelTop + 47,
                 HudRenderUtil.WHITE, false);
@@ -114,7 +119,11 @@ public final class ClickGuiScreen extends Screen {
         for (int index = 0; index < modules.size(); index++) {
             Module module = modules.get(index);
             int column = index % 2;
-            int row = index / 2;
+            int row = index / 2 - moduleScroll;
+            if (row < 0 || row >= visibleRows) {
+                continue;
+            }
+
             int x = startX + column * (cardWidth + gapX);
             int y = startY + row * (cardHeight + gapY);
             boolean hovered = inside(mouseX, mouseY, x, y, cardWidth, cardHeight);
@@ -140,6 +149,18 @@ public final class ClickGuiScreen extends Screen {
                     x + cardWidth - font.width(keyLabel) - 10, y + 27, MUTED_COLOR, false);
             drawTrimmedDescription(graphics, module.description(), x + 11, y + 27,
                     cardWidth - font.width(keyLabel) - 34, MUTED_COLOR);
+        }
+
+        if (maxScroll > 0) {
+            int trackX = panelLeft + PANEL_WIDTH - 7;
+            int trackY = startY;
+            int trackHeight = visibleRows * (cardHeight + gapY) - gapY;
+            int thumbHeight = Math.max(22, trackHeight * visibleRows / totalRows);
+            int thumbTravel = trackHeight - thumbHeight;
+            int thumbY = trackY + (maxScroll == 0 ? 0
+                    : (thumbTravel * moduleScroll / maxScroll));
+            graphics.fill(trackX, trackY, trackX + 3, trackY + trackHeight, 0xFF393033);
+            graphics.fill(trackX, thumbY, trackX + 3, thumbY + thumbHeight, HudRenderUtil.RED);
         }
     }
 
@@ -170,6 +191,7 @@ public final class ClickGuiScreen extends Screen {
                 if (inside(mouseX, mouseY, categoryX, categoryY, 112, 25)) {
                     selectedCategory = category;
                     bindingModule = null;
+                    moduleScroll = 0;
                     return true;
                 }
                 categoryY += 31;
@@ -183,9 +205,18 @@ public final class ClickGuiScreen extends Screen {
         int cardHeight = 53;
         int gapX = 12;
         int gapY = 10;
+        int visibleRows = 4;
+        int totalRows = (modules.size() + 1) / 2;
+        int maxScroll = Math.max(0, totalRows - visibleRows);
+        moduleScroll = Math.max(0, Math.min(moduleScroll, maxScroll));
+
         for (int index = 0; index < modules.size(); index++) {
             int column = index % 2;
-            int row = index / 2;
+            int row = index / 2 - moduleScroll;
+            if (row < 0 || row >= visibleRows) {
+                continue;
+            }
+
             int x = startX + column * (cardWidth + gapX);
             int y = startY + row * (cardHeight + gapY);
             if (inside(mouseX, mouseY, x, y, cardWidth, cardHeight)) {
@@ -204,18 +235,23 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (bindingModule != null) {
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_UNKNOWN) {
-                bindingModule.setKeybind(Module.UNBOUND);
-            } else {
-                bindingModule.setKeybind(event.key());
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount,
+                                 double verticalAmount) {
+        int gridLeft = panelLeft + 145;
+        int gridTop = panelTop + 50;
+        int gridRight = panelLeft + PANEL_WIDTH - 8;
+        int gridBottom = panelTop + PANEL_HEIGHT - 38;
+        if (inside(mouseX, mouseY, gridLeft, gridTop,
+                gridRight - gridLeft, gridBottom - gridTop)) {
+            int totalRows = (ModuleManager.getModules(selectedCategory).size() + 1) / 2;
+            int maxScroll = Math.max(0, totalRows - 4);
+            if (maxScroll > 0 && verticalAmount != 0.0D) {
+                int direction = verticalAmount > 0.0D ? -1 : 1;
+                moduleScroll = Math.max(0, Math.min(maxScroll, moduleScroll + direction));
+                return true;
             }
-            ConfigManager.save();
-            bindingModule = null;
-            return true;
         }
-        return super.keyPressed(event);
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
