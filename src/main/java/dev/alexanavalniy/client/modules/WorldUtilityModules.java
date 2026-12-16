@@ -69,7 +69,7 @@ public final class WorldUtilityModules {
                     for (int z = player.getBlockZ() - 10; z <= player.getBlockZ() + 10; z++) {
                         cursor.set(x, y, z);
                         BlockState state = client.level.getBlockState(cursor);
-                        if (state.getBlock() instanceof CropBlock crop && crop.isMature(state)) {
+                        if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {
                             double distance = player.distanceToSqr(
                                     x + 0.5D, y + 0.5D, z + 0.5D);
                             found.add(new CropHit(new BlockPos(x, y, z), distance));
@@ -119,8 +119,8 @@ public final class WorldUtilityModules {
 
             var level = client.level;
             var biomeKey = level.getBiome(client.player.blockPosition()).unwrapKey();
-            String biome = biomeKey.map(key -> key.location().getPath()).orElse("unknown");
-            String dimension = level.dimension().location().getPath();
+            String biome = biomeKey.map(key -> key.identifier().getPath()).orElse("unknown");
+            String dimension = level.dimension().identifier().getPath();
             long time = Math.floorMod(level.getDayTime(), 24000L);
             long hour = (time / 1000L + 6L) % 24L;
             long minute = (time % 1000L) * 60L / 1000L;
