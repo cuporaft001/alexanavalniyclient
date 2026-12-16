@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "alexanavalniy",
+  "version": "${version}",
+  "name": "ALEXA NAVALNIY CLIENT",
+  "description": "A crimson-black Fabric client with configurable HUD, visual utilities and quality-of-life modules.",
+  "authors": ["cuporaft001"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.alexanavalniy.client.AlexaNavalniyClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
