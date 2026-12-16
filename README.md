@@ -53,7 +53,7 @@ gradle clean build
 
 The remapped JAR is created in `build/libs/`.
 
-A GitHub Actions workflow runs the same build on pushes and pull requests and uploads the JAR as a workflow artifact.
+A GitHub Actions workflow runs the same build on pushes and pull requests. It attempts to upload the JAR as an artifact when the repository's Actions storage quota allows it.
 
 ## Install
 

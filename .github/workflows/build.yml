@@ -33,6 +33,7 @@ jobs:
 
       - name: Upload mod artifact
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: alexa-navalniy-client-${{ github.sha }}
           path: |
