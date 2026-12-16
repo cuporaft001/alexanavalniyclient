@@ -12,7 +12,9 @@ This repository currently contains **48 implemented modules** in nine categories
 - Left-click a module card to toggle it.
 - Right-click a module card, then press a key to assign a keybind.
 - Press Escape while binding to clear the keybind.
-- Enabled states and keybinds save to `config/alexanavalniyclient.properties`.
+- Right-click a module card to select its settings; use the **SET KEYBIND** control to assign a key.
+- Every module has configurable update interval and active-list visibility; supported modules also expose module-specific controls such as Zoom FOV, FullBright brightness, AutoEat hunger threshold, AutoTotem health threshold, scan radius and entity range.
+- Settings, enabled states and keybinds save to `config/alexanavalniyclient.properties`.
 
 ### Combat
 - **Target Info** — name and distance of the entity under the crosshair.
@@ -71,6 +73,10 @@ This repository currently contains **48 implemented modules** in nine categories
 - **Active Modules** — enabled module list.
 - **Clock** — local system time.
 - **Performance Monitor** — FPS, estimated frame time, Java memory use and module count.
+
+## Module settings
+
+The ClickGUI includes a dedicated settings inspector for the selected module. Boolean and mode settings are clickable; numeric settings have decrement/increment controls and bounded values. Values are validated, retain defaults if a config value is invalid, and are persisted per module and setting ID. The settings model is typed and can be extended with additional module-specific controls without changing the GUI renderer.
 
 ## Performance design
 - Active module and HUD-module lists are cached and refreshed on module-state changes.
