@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,6 +30,7 @@ public final class ExtendedModules {
                 new StorageFinderModule(),
                 new OreSurveyorModule(),
                 new PlayerRadarModule(),
+                new EntityFinderModule(),
                 new MovementTelemetryModule(),
                 new CrystalPvPHelperModule(),
                 new PlacementAssistantModule()
@@ -108,7 +110,14 @@ public final class ExtendedModules {
                     || state.is(Blocks.ENDER_CHEST)
                     || state.is(Blocks.BARREL)
                     || state.is(Blocks.DISPENSER)
-                    || state.is(Blocks.DROPPER);
+                    || state.is(Blocks.DROPPER)
+                    || state.is(Blocks.HOPPER)
+                    || state.is(Blocks.FURNACE)
+                    || state.is(Blocks.BLAST_FURNACE)
+                    || state.is(Blocks.SMOKER)
+                    || state.is(Blocks.BREWING_STAND)
+                    || state.is(Blocks.BEACON)
+                    || state.is(Blocks.ENCHANTING_TABLE);
         }
 
         @Override
@@ -287,6 +296,76 @@ public final class ExtendedModules {
 
         private record RadarEntry(String name, float distance, int x, int y, int z,
                                   double offsetX, double offsetZ) {
+        }
+    }
+
+    /**
+     * Lists loaded living entities visible to the client within a small radius.
+     * This is a local information panel; it does not inspect remote chunk data.
+     */
+    private static final class EntityFinderModule extends HudModule {
+        private int ticks;
+        private List<String> entities = List.of();
+        private int total;
+
+        private EntityFinderModule() {
+            super("entity-finder", "Entity Finder",
+                    "Lists nearby loaded living entities with distance and coordinates.",
+                    Category.RENDER, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null || client.level == null) {
+                ticks = 0;
+                entities = List.of();
+                total = 0;
+                return;
+            }
+
+            if (++ticks < 10) {
+                return;
+            }
+            ticks = 0;
+
+            Player self = client.player;
+            List<EntityEntry> found = new ArrayList<>();
+            for (Entity entity : client.level.entitiesForRendering()) {
+                if (!(entity instanceof LivingEntity living) || living == self || !living.isAlive()) {
+                    continue;
+                }
+
+                double distance = self.distanceTo(living);
+                if (distance > 48.0D) {
+                    continue;
+                }
+
+                found.add(new EntityEntry(living.getDisplayName().getString(), distance,
+                        living.getBlockX(), living.getBlockY(), living.getBlockZ()));
+            }
+
+            total = found.size();
+            entities = found.stream()
+                    .sorted(Comparator.comparingDouble(EntityEntry::distance))
+                    .limit(6)
+                    .map(entry -> entry.name() + "  "
+                            + String.format(Locale.ROOT, "%.1fm", entry.distance())
+                            + "  [" + entry.x() + " " + entry.y() + " " + entry.z() + "]")
+                    .toList();
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            int x = client.getWindow().getGuiScaledWidth() - 230;
+            int y = 285;
+            HudRenderUtil.line(client, graphics, "ENTITY FINDER  " + total, x, y);
+            y += 20;
+            for (String line : entities) {
+                y = HudRenderUtil.line(client, graphics, line, x, y);
+            }
+        }
+
+        private record EntityEntry(String name, double distance, int x, int y, int z) {
         }
     }
 
