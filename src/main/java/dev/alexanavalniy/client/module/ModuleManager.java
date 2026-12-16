@@ -1,6 +1,7 @@
 package dev.alexanavalniy.client.module;
 
 import dev.alexanavalniy.client.modules.DefaultModules;
+import dev.alexanavalniy.client.modules.PerformanceModules;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -10,6 +11,8 @@ import java.util.Optional;
 
 public final class ModuleManager {
     private static final List<Module> MODULES = new ArrayList<>();
+    private static List<Module> enabledModules = List.of();
+    private static List<HudModule> enabledHudModules = List.of();
 
     private ModuleManager() {
     }
@@ -17,6 +20,8 @@ public final class ModuleManager {
     public static void registerDefaults() {
         MODULES.clear();
         MODULES.addAll(DefaultModules.create());
+        MODULES.addAll(PerformanceModules.create());
+        refreshCaches();
     }
 
     public static List<Module> getModules() {
@@ -24,10 +29,11 @@ public final class ModuleManager {
     }
 
     public static List<Module> getEnabledModules() {
-        return MODULES.stream()
-                .filter(Module::isEnabled)
-                .sorted(Comparator.comparing(Module::name, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+        return enabledModules;
+    }
+
+    public static List<HudModule> getEnabledHudModules() {
+        return enabledHudModules;
     }
 
     public static List<Module> getModules(Category category) {
@@ -36,6 +42,17 @@ public final class ModuleManager {
 
     public static Optional<Module> getById(String id) {
         return MODULES.stream().filter(module -> module.id().equals(id)).findFirst();
+    }
+
+    public static void refreshCaches() {
+        enabledModules = MODULES.stream()
+                .filter(Module::isEnabled)
+                .sorted(Comparator.comparing(Module::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        enabledHudModules = enabledModules.stream()
+                .filter(HudModule.class::isInstance)
+                .map(HudModule.class::cast)
+                .toList();
     }
 
     public static void shutdown(Minecraft client) {
@@ -47,10 +64,8 @@ public final class ModuleManager {
     }
 
     public static void tick(Minecraft client) {
-        for (Module module : MODULES) {
-            if (module.isEnabled()) {
-                module.onClientTick(client);
-            }
+        for (Module module : enabledModules) {
+            module.onClientTick(client);
         }
     }
 }
