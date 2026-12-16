@@ -33,7 +33,8 @@ public final class WorldUtilityModules {
                 new TargetVitalsModule(),
                 new SafeHoleFinderModule(),
                 new TunnelFinderModule(),
-                new LightLevelModule()
+                new LightLevelModule(),
+                new WaypointModule()
         );
     }
 
@@ -438,3 +439,59 @@ public final class WorldUtilityModules {
         }
     }
 }
+    private static final class WaypointModule extends HudModule {
+        private BlockPos waypoint;
+        private String dimension;
+
+        private WaypointModule() {
+            super("waypoint", "Waypoint",
+                    "Marks your current position when enabled and shows the distance to that point.",
+                    Category.WORLD, false);
+        }
+
+        @Override
+        public void onEnable(Minecraft client) {
+            capturePosition(client);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (waypoint == null) {
+                capturePosition(client);
+            }
+        }
+
+        private void capturePosition(Minecraft client) {
+            if (client == null || client.player == null || client.level == null) {
+                return;
+            }
+            waypoint = client.player.blockPosition();
+            dimension = client.level.dimension().identifier().getPath();
+        }
+
+        @Override
+        public void onDisable(Minecraft client) {
+            waypoint = null;
+            dimension = null;
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            if (waypoint == null || client.player == null || client.level == null) {
+                return;
+            }
+
+            String currentDimension = client.level.dimension().identifier().getPath();
+            if (!currentDimension.equals(dimension)) {
+                HudRenderUtil.line(client, graphics, "WAYPOINT  OTHER DIMENSION", 8, 465);
+                return;
+            }
+
+            double distance = Math.sqrt(client.player.distanceToSqr(
+                    waypoint.getX() + 0.5D, waypoint.getY() + 0.5D, waypoint.getZ() + 0.5D));
+            String position = waypoint.getX() + " " + waypoint.getY() + " " + waypoint.getZ();
+            HudRenderUtil.line(client, graphics,
+                    String.format(Locale.ROOT, "WAYPOINT  %s  %.1fm", position, distance), 8, 465);
+        }
+    }
+
