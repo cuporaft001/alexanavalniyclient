@@ -1,6 +1,7 @@
 package dev.alexanavalniy.client.module;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,8 @@ public abstract class Module {
                 "How often this module performs its client tick work.", 1, 1, 20, 1));
         addSetting(ModuleSetting.bool("show-in-active-list", "Show in active list",
                 "Include this module in the enabled-modules HUD.", true));
+        addSetting(ModuleSetting.bool("toggle-notification", "Toggle notification",
+                "Show a small status message when this module is enabled or disabled.", false));
     }
 
     protected final void addSetting(ModuleSetting setting) {
@@ -84,6 +87,12 @@ public abstract class Module {
         tickCounter = 0;
         if (enabled) onEnable(client);
         else onDisable(client);
+        ModuleSetting notification = setting("toggle-notification");
+        if (client != null && client.player != null && notification != null
+                && notification.booleanValue()) {
+            client.player.displayClientMessage(Component.literal(
+                    name + (enabled ? " enabled" : " disabled")), true);
+        }
         ModuleManager.refreshCaches();
     }
 
