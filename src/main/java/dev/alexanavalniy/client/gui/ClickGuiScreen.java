@@ -76,7 +76,7 @@ public final class ClickGuiScreen extends Screen {
         }
 
         graphics.fill(x, panelTop + PANEL_HEIGHT - 54, x + 112, panelTop + PANEL_HEIGHT - 53, 0xFF393033);
-        graphics.drawString(font, "16 MODULES", x + 2, panelTop + PANEL_HEIGHT - 41,
+        graphics.drawString(font, ModuleManager.getModules().size() + " MODULES", x + 2, panelTop + PANEL_HEIGHT - 41,
                 HudRenderUtil.RED, false);
         graphics.drawString(font, "CRIMSON BUILD", x + 2, panelTop + PANEL_HEIGHT - 27,
                 MUTED_COLOR, false);
