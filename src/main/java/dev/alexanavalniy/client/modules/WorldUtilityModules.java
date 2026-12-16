@@ -438,7 +438,7 @@ public final class WorldUtilityModules {
                     String.format(Locale.ROOT, "DISTANCE  %.1fm", distance), x, y + 20);
         }
     }
-}
+
     private static final class WaypointModule extends HudModule {
         private BlockPos waypoint;
         private String dimension;
@@ -494,4 +494,4 @@ public final class WorldUtilityModules {
                     String.format(Locale.ROOT, "WAYPOINT  %s  %.1fm", position, distance), 8, 465);
         }
     }
-
+}
