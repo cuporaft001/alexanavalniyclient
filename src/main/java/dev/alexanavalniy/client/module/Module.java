@@ -51,6 +51,7 @@ public abstract class Module {
         } else {
             onDisable(client);
         }
+        ModuleManager.refreshCaches();
     }
 
     public void onEnable(Minecraft client) {
