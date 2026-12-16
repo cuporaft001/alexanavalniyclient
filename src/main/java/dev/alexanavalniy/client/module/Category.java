@@ -8,6 +8,7 @@ public enum Category {
     WORLD("World"),
     HUD("HUD"),
     PERFORMANCE("Performance"),
+    AUTOMATION("Automation"),
     MISC("Misc");
 
     private final String title;
