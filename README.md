@@ -42,7 +42,7 @@ All modules above have implemented behavior; there are no placeholder module ent
 
 Requirements:
 - JDK 21
-- Gradle 9.9.4 or a compatible Gradle 9.x installation
+- Gradle 9.2.1 or a compatible Gradle 9.2+ installation
 - Internet connection for Gradle/Minecraft/Fabric dependency downloads
 
 Run:

@@ -9,13 +9,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -164,8 +164,9 @@ public final class DefaultModules {
                 return;
             }
             int y = 96;
-            for (int slot = 3; slot >= 0; slot--) {
-                ItemStack stack = client.player.getInventory().getArmor(slot);
+            for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                    EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                ItemStack stack = client.player.getItemBySlot(slot);
                 if (!stack.isEmpty() && stack.getMaxDamage() > 0) {
                     int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
                     int percent = Math.round(remaining * 100.0F / stack.getMaxDamage());
