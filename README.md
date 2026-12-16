@@ -4,7 +4,7 @@ A client-side Minecraft utility client for **Minecraft Java 1.21.11**, **Fabric*
 
 ## Current implementation
 
-This repository currently contains **46 implemented modules** in nine categories. Features are written for this project and are inspired by common client/add-on workflows; this is not a binary or source-level port of every third-party addon.
+This repository currently contains **48 implemented modules** in nine categories. Features are written for this project and are inspired by common client/add-on workflows; this is not a binary or source-level port of every third-party addon.
 
 ### ClickGUI and controls
 - Open with **Right Shift**.
@@ -27,6 +27,7 @@ This repository currently contains **46 implemented modules** in nine categories
 - **AutoWalk** — holds the normal forward input while enabled.
 - **SafeWalk** — uses vanilla sneak input near a predicted ledge.
 - **Movement Telemetry** — horizontal/vertical speed, movement state, fall distance and sprint state.
+- **Elytra Assistant** — equipped elytra durability, firework count and gliding state.
 
 ### Player and inventory
 - **AutoTool** — selects a suitable hotbar tool when mining and restores the previous slot.
@@ -56,6 +57,7 @@ This repository currently contains **46 implemented modules** in nine categories
 - **World Info** — dimension, biome, world time and weather.
 - **Waypoint** — remembers your position when enabled and shows distance in the same dimension.
 - **Storage Finder** — finds nearby storage blocks and spawners in client-known world data.
+- **Storage Cluster Finder** — detects local groups of storage and workstation blocks.
 - **Ore Surveyor** — finds ore blocks already present in the client world.
 - **Safe Hole Finder** — finds nearby 1x1 holes with resistant floors and walls.
 - **Tunnel Finder** — identifies tunnel-like passages in nearby loaded blocks.
