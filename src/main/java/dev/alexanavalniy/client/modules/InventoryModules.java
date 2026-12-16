@@ -17,6 +17,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +37,9 @@ public final class InventoryModules {
                 new AutoTotemModule(),
                 new ArmorWarningModule(),
                 new LowHealthModule(),
-                new BlockInspectorModule()
+                new BlockInspectorModule(),
+                new AutoReplenishModule(),
+                new AutoWeaponModule()
         );
     }
 
@@ -214,6 +217,135 @@ public final class InventoryModules {
                 }
                 return;
             }
+        }
+    }
+
+    private static final class AutoReplenishModule extends Module {
+        private int ticks;
+
+        private AutoReplenishModule() {
+            super("auto-replenish", "AutoReplenish",
+                    "Refills a low selected hotbar stack from the player inventory using vanilla inventory swaps.",
+                    Category.PLAYER, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null || client.gameMode == null || ++ticks < 8) {
+                return;
+            }
+            ticks = 0;
+
+            InventoryMenu menu = playerInventoryMenu(client);
+            if (menu == null) {
+                return;
+            }
+
+            Player player = client.player;
+            int hotbarSlot = player.getInventory().getSelectedSlot();
+            ItemStack selected = player.getInventory().getItem(hotbarSlot);
+            if (selected.isEmpty() || selected.getCount() > 3 || selected.getMaxStackSize() <= 1) {
+                return;
+            }
+
+            int bestInventoryIndex = -1;
+            int largestStack = selected.getCount();
+            for (int inventoryIndex = 9; inventoryIndex < 36; inventoryIndex++) {
+                ItemStack candidate = player.getInventory().getItem(inventoryIndex);
+                if (candidate.is(selected.getItem()) && candidate.getCount() > largestStack) {
+                    bestInventoryIndex = inventoryIndex;
+                    largestStack = candidate.getCount();
+                }
+            }
+
+            if (bestInventoryIndex >= 0) {
+                int sourceSlot = toMenuSlot(bestInventoryIndex);
+                if (sourceSlot >= 0) {
+                    client.gameMode.handleInventoryMouseClick(menu.containerId, sourceSlot,
+                            hotbarSlot, ClickType.SWAP, player);
+                }
+            }
+        }
+    }
+
+    private static final class AutoWeaponModule extends Module {
+        private int previousSlot = -1;
+        private int selectedByModule = -1;
+
+        private AutoWeaponModule() {
+            super("auto-weapon", "AutoWeapon",
+                    "Selects the strongest weapon in the hotbar while attacking a living target.",
+                    Category.COMBAT, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null) {
+                clearState();
+                return;
+            }
+
+            if (client.screen != null || !client.options.keyAttack.isDown()
+                    || !(client.hitResult instanceof EntityHitResult hit)
+                    || !(hit.getEntity() instanceof LivingEntity target)
+                    || !target.isAlive()) {
+                restoreSlot(client);
+                return;
+            }
+
+            var inventory = client.player.getInventory();
+            int currentSlot = inventory.getSelectedSlot();
+            int bestSlot = currentSlot;
+            double bestScore = weaponScore(inventory.getItem(currentSlot));
+
+            for (int slot = 0; slot < 9; slot++) {
+                double candidateScore = weaponScore(inventory.getItem(slot));
+                if (candidateScore > bestScore) {
+                    bestScore = candidateScore;
+                    bestSlot = slot;
+                }
+            }
+
+            if (bestSlot != currentSlot) {
+                if (previousSlot == -1) {
+                    previousSlot = currentSlot;
+                }
+                inventory.setSelectedSlot(bestSlot);
+                selectedByModule = bestSlot;
+            }
+        }
+
+        private static double weaponScore(ItemStack stack) {
+            if (stack.isEmpty()) {
+                return 0.0D;
+            }
+            ItemAttributeModifiers modifiers = stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
+            if (modifiers == null) {
+                return 0.0D;
+            }
+            double damage = modifiers.compute(Attributes.ATTACK_DAMAGE, 0.0D, EquipmentSlot.MAINHAND);
+            double durability = stack.getMaxDamage() > 0
+                    ? (stack.getMaxDamage() - stack.getDamageValue()) / (double) stack.getMaxDamage()
+                    : 1.0D;
+            return damage + durability * 0.001D;
+        }
+
+        private void restoreSlot(Minecraft client) {
+            if (client.player != null && previousSlot >= 0
+                    && client.player.getInventory().getSelectedSlot() == selectedByModule) {
+                client.player.getInventory().setSelectedSlot(previousSlot);
+            }
+            clearState();
+        }
+
+        private void clearState() {
+            previousSlot = -1;
+            selectedByModule = -1;
+        }
+
+        @Override
+        public void onDisable(Minecraft client) {
+            restoreSlot(client);
         }
     }
 
