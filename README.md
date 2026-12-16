@@ -13,7 +13,7 @@ This repository currently contains **48 implemented modules** in nine categories
 - Right-click a module card, then press a key to assign a keybind.
 - Press Escape while binding to clear the keybind.
 - Right-click a module card to select its settings; use the **SET KEYBIND** control to assign a key.
-- Every module has configurable update interval and active-list visibility; supported modules also expose module-specific controls such as Zoom FOV, FullBright brightness, AutoEat hunger threshold, AutoTotem health threshold, scan radius and entity range.
+- Every module has configurable update interval, active-list visibility and optional toggle notifications; supported modules also expose module-specific controls such as Zoom FOV, FullBright brightness, AutoEat hunger threshold, AutoTotem health threshold, scan radius and entity range.
 - Settings, enabled states and keybinds save to `config/alexanavalniyclient.properties`.
 
 ### Combat
