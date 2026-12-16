@@ -186,6 +186,10 @@ public final class GameplayModules {
                 return;
             }
 
+            if (!usingOffhand && player.getInventory().getSelectedSlot() != foodSlot) {
+                player.getInventory().setSelectedSlot(foodSlot);
+            }
+
             ItemStack selectedFood = usingOffhand
                     ? player.getOffhandItem()
                     : player.getInventory().getItem(foodSlot);
