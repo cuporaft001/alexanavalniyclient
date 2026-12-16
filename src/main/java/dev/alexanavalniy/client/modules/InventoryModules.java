@@ -4,6 +4,7 @@ import dev.alexanavalniy.client.hud.HudRenderUtil;
 import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.HudModule;
 import dev.alexanavalniy.client.module.Module;
+import dev.alexanavalniy.client.module.ModuleSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.component.DataComponents;
@@ -177,6 +178,8 @@ public final class InventoryModules {
             super("auto-totem", "AutoTotem",
                     "Moves a totem from inventory to the offhand when health is low or the offhand is empty.",
                     Category.COMBAT, false);
+            addSetting(ModuleSetting.integer("health-threshold", "Health threshold",
+                    "Switch to a totem below this health value.", 16, 4, 19, 1));
         }
 
         @Override
@@ -195,7 +198,7 @@ public final class InventoryModules {
             if (offhand.is(Items.TOTEM_OF_UNDYING)) {
                 return;
             }
-            if (player.getHealth() > 16.0F && !offhand.isEmpty()) {
+            if (player.getHealth() > setting("health-threshold").intValue() && !offhand.isEmpty()) {
                 return;
             }
 
