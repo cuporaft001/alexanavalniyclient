@@ -2,6 +2,9 @@ package dev.alexanavalniy.client.module;
 
 import net.minecraft.client.Minecraft;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public abstract class Module {
     public static final int UNBOUND = -1;
 
@@ -9,9 +12,11 @@ public abstract class Module {
     private final String name;
     private final String description;
     private final Category category;
+    private final List<ModuleSetting> settings = new ArrayList<>();
     private boolean enabled;
     private int keybind = UNBOUND;
     private boolean keybindWasDown;
+    private int tickCounter;
 
     protected Module(String id, String name, String description, Category category, boolean enabledByDefault) {
         this.id = id;
@@ -19,41 +24,50 @@ public abstract class Module {
         this.description = description;
         this.category = category;
         this.enabled = enabledByDefault;
+        addSetting(ModuleSetting.integer("update-interval", "Update interval",
+                "How often this module performs its client tick work.", 1, 1, 20, 1));
+        addSetting(ModuleSetting.bool("show-in-active-list", "Show in active list",
+                "Include this module in the enabled-modules HUD.", true));
     }
 
-    public final String id() {
-        return id;
+    protected final void addSetting(ModuleSetting setting) {
+        settings.add(setting);
     }
 
-    public final String name() {
-        return name;
+    public final List<ModuleSetting> settings() {
+        return List.copyOf(settings);
     }
 
-    public final String description() {
-        return description;
+    public final ModuleSetting setting(String id) {
+        return settings.stream().filter(setting -> setting.id().equals(id)).findFirst().orElse(null);
     }
 
-    public final Category category() {
-        return category;
+    public final boolean showInActiveList() {
+        ModuleSetting setting = setting("show-in-active-list");
+        return setting == null || setting.booleanValue();
     }
 
-    public final boolean isEnabled() {
-        return enabled;
+    public final boolean shouldRunTick() {
+        ModuleSetting interval = setting("update-interval");
+        int every = interval == null ? 1 : Math.max(1, interval.intValue());
+        tickCounter++;
+        if (tickCounter < every) return false;
+        tickCounter = 0;
+        return true;
     }
 
-    public final int keybind() {
-        return keybind;
-    }
+    public final String id() { return id; }
+    public final String name() { return name; }
+    public final String description() { return description; }
+    public final Category category() { return category; }
+    public final boolean isEnabled() { return enabled; }
+    public final int keybind() { return keybind; }
 
     public final void setKeybind(int keyCode) {
         keybind = keyCode < 0 ? UNBOUND : keyCode;
         keybindWasDown = false;
     }
 
-    /**
-     * Returns true only on the rising edge, preventing a held key from
-     * repeatedly toggling the module on every client tick.
-     */
     public final boolean updateKeybindState(boolean down) {
         boolean pressedNow = down && !keybindWasDown;
         keybindWasDown = down;
@@ -65,24 +79,15 @@ public abstract class Module {
     }
 
     public final void setEnabled(boolean value, Minecraft client) {
-        if (enabled == value) {
-            return;
-        }
+        if (enabled == value) return;
         enabled = value;
-        if (enabled) {
-            onEnable(client);
-        } else {
-            onDisable(client);
-        }
+        tickCounter = 0;
+        if (enabled) onEnable(client);
+        else onDisable(client);
         ModuleManager.refreshCaches();
     }
 
-    public void onEnable(Minecraft client) {
-    }
-
-    public void onDisable(Minecraft client) {
-    }
-
-    public void onClientTick(Minecraft client) {
-    }
+    public void onEnable(Minecraft client) { }
+    public void onDisable(Minecraft client) { }
+    public void onClientTick(Minecraft client) { }
 }
