@@ -1,6 +1,7 @@
 package dev.alexanavalniy.client.config;
 
 import dev.alexanavalniy.client.module.Module;
+import dev.alexanavalniy.client.module.ModuleSetting;
 import dev.alexanavalniy.client.module.ModuleManager;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,11 @@ public final class ConfigManager {
                     module.setEnabled(Boolean.parseBoolean(enabledValue), client);
                 }
 
+                for (ModuleSetting setting : module.settings()) {
+                    String value = properties.getProperty("setting." + module.id() + "." + setting.id());
+                    if (value != null) setting.deserialize(value);
+                }
+
                 String keybindValue = properties.getProperty("keybind." + module.id());
                 if (keybindValue != null) {
                     try {
@@ -50,6 +56,9 @@ public final class ConfigManager {
         for (Module module : ModuleManager.getModules()) {
             properties.setProperty("module." + module.id(), Boolean.toString(module.isEnabled()));
             properties.setProperty("keybind." + module.id(), Integer.toString(module.keybind()));
+            for (ModuleSetting setting : module.settings()) {
+                properties.setProperty("setting." + module.id() + "." + setting.id(), setting.serialize());
+            }
         }
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
