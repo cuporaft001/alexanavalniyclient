@@ -4,6 +4,7 @@ import dev.alexanavalniy.client.hud.HudRenderUtil;
 import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.HudModule;
 import dev.alexanavalniy.client.module.Module;
+import dev.alexanavalniy.client.module.ModuleSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,8 @@ public final class ExtendedModules {
             super("storage-finder", "Storage Finder",
                     "Surveys nearby loaded blocks for chests, barrels, dispensers and spawners.",
                     Category.WORLD, false);
+            addSetting(ModuleSetting.integer("scan-radius", "Scan radius",
+                    "Horizontal scan radius in loaded client blocks.", 12, 4, 24, 2));
         }
 
         @Override
@@ -75,9 +78,10 @@ public final class ExtendedModules {
             int spawners = 0;
             BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-            for (int x = player.getBlockX() - 12; x <= player.getBlockX() + 12; x++) {
+            int radius = setting("scan-radius").intValue();
+            for (int x = player.getBlockX() - radius; x <= player.getBlockX() + radius; x++) {
                 for (int y = player.getBlockY() - 8; y <= player.getBlockY() + 8; y++) {
-                    for (int z = player.getBlockZ() - 12; z <= player.getBlockZ() + 12; z++) {
+                    for (int z = player.getBlockZ() - radius; z <= player.getBlockZ() + radius; z++) {
                         cursor.set(x, y, z);
                         BlockState state = client.level.getBlockState(cursor);
 
@@ -151,6 +155,8 @@ public final class ExtendedModules {
             super("ore-surveyor", "Ore Surveyor",
                     "Finds ore blocks in nearby loaded client world data; does not bypass anti-xray.",
                     Category.WORLD, false);
+            addSetting(ModuleSetting.integer("scan-radius", "Scan radius",
+                    "Horizontal scan radius in loaded client blocks.", 8, 4, 16, 2));
         }
 
         @Override
@@ -171,9 +177,10 @@ public final class ExtendedModules {
             List<OreHit> found = new ArrayList<>();
             BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-            for (int x = player.getBlockX() - 8; x <= player.getBlockX() + 8; x++) {
+            int radius = setting("scan-radius").intValue();
+            for (int x = player.getBlockX() - radius; x <= player.getBlockX() + radius; x++) {
                 for (int y = player.getBlockY() - 6; y <= player.getBlockY() + 6; y++) {
-                    for (int z = player.getBlockZ() - 8; z <= player.getBlockZ() + 8; z++) {
+                    for (int z = player.getBlockZ() - radius; z <= player.getBlockZ() + radius; z++) {
                         cursor.set(x, y, z);
                         BlockState state = client.level.getBlockState(cursor);
                         String name = oreName(state);
@@ -313,6 +320,8 @@ public final class ExtendedModules {
             super("entity-finder", "Entity Finder",
                     "Lists nearby loaded living entities with distance and coordinates.",
                     Category.RENDER, false);
+            addSetting(ModuleSetting.decimal("nearby-range", "Nearby range",
+                    "Maximum distance for loaded living entities.", 48.0D, 8.0D, 64.0D, 4.0D));
         }
 
         @Override
@@ -337,7 +346,7 @@ public final class ExtendedModules {
                 }
 
                 double distance = self.distanceTo(living);
-                if (distance > 48.0D) {
+                if (distance > setting("nearby-range").doubleValue()) {
                     continue;
                 }
 
