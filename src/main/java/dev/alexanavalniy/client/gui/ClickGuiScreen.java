@@ -112,7 +112,7 @@ public final class ClickGuiScreen extends Screen {
         int cardWidth = 158;
         int cardHeight = 50;
         int gapX = 9;
-        int gapY = 8;
+        int gapY = 4;
         int visibleRows = 5;
         int totalRows = (modules.size() + 1) / 2;
         int maxScroll = Math.max(0, totalRows - visibleRows);
@@ -163,7 +163,7 @@ public final class ClickGuiScreen extends Screen {
                     y + 27, 0xFF958A8D, false);
         }
 
-        drawScrollBar(graphics, panelLeft + 466, startY, visibleRows * 58 - 8,
+        drawScrollBar(graphics, panelLeft + 466, startY, visibleRows * 54 - 4,
                 totalRows, visibleRows, moduleScroll, maxScroll);
     }
 
@@ -319,7 +319,7 @@ public final class ClickGuiScreen extends Screen {
         int cardWidth = 158;
         int cardHeight = 50;
         int gapX = 9;
-        int gapY = 8;
+        int gapY = 4;
         int visibleRows = 5;
         for (int index = 0; index < modules.size(); index++) {
             int column = index % 2;
