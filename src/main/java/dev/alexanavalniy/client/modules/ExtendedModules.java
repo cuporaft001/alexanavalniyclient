@@ -277,7 +277,7 @@ public final class ExtendedModules {
             var velocity = client.player.getDeltaMovement();
             double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * 20.0D;
             double verticalSpeed = velocity.y * 20.0D;
-            String state = client.player.isOnGround() ? "GROUND"
+            String state = client.player.onGround() ? "GROUND"
                     : client.player.isFallFlying() ? "ELYTRA"
                     : client.player.isInWater() ? "WATER" : "AIR";
 
