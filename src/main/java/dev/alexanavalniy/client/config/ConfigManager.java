@@ -46,6 +46,7 @@ public final class ConfigManager {
                     }
                 }
             }
+            ModuleManager.refreshCaches();
         } catch (Exception exception) {
             System.err.println("[ALEXA NAVALNIY] Config load failed: " + exception.getMessage());
         }
