@@ -7,8 +7,11 @@ import dev.alexanavalniy.client.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
@@ -27,7 +30,10 @@ public final class WorldUtilityModules {
                 new CropSurveyorModule(),
                 new WorldInfoModule(),
                 new ChunkCoordinatesModule(),
-                new TargetVitalsModule()
+                new TargetVitalsModule(),
+                new SafeHoleFinderModule(),
+                new TunnelFinderModule(),
+                new LightLevelModule()
         );
     }
 
@@ -167,6 +173,233 @@ public final class WorldUtilityModules {
             int y = 306;
             HudRenderUtil.line(client, graphics, line, x, y);
             HudRenderUtil.line(client, graphics, region, x, y + 20);
+        }
+    }
+
+    /**
+     * Finds strict 1x1 holes with obsidian or bedrock floors and four hard
+     * walls. Only block states already present in the client world are used.
+     */
+    private static final class SafeHoleFinderModule extends HudModule {
+        private int ticks;
+        private List<String> holes = List.of();
+
+        private SafeHoleFinderModule() {
+            super("safe-hole-finder", "Safe Hole Finder",
+                    "Finds nearby 1x1 holes with resistant floors and walls in loaded client world data.",
+                    Category.WORLD, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null || client.level == null) {
+                ticks = 0;
+                holes = List.of();
+                return;
+            }
+            if (++ticks < 40) {
+                return;
+            }
+            ticks = 0;
+
+            var player = client.player;
+            List<HoleHit> found = new ArrayList<>();
+            for (int x = player.getBlockX() - 12; x <= player.getBlockX() + 12; x++) {
+                for (int y = player.getBlockY() - 3; y <= player.getBlockY() + 3; y++) {
+                    for (int z = player.getBlockZ() - 12; z <= player.getBlockZ() + 12; z++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (!isSafeHole(client, pos)) {
+                            continue;
+                        }
+                        double distance = player.distanceToSqr(
+                                x + 0.5D, y + 0.5D, z + 0.5D);
+                        found.add(new HoleHit(pos, distance));
+                    }
+                }
+            }
+
+            holes = found.stream()
+                    .sorted(Comparator.comparingDouble(HoleHit::distanceSquared))
+                    .limit(4)
+                    .map(hit -> hit.position().getX() + " "
+                            + hit.position().getY() + " " + hit.position().getZ()
+                            + "  " + String.format(Locale.ROOT, "%.1fm",
+                            Math.sqrt(hit.distanceSquared())))
+                    .toList();
+        }
+
+        private static boolean isSafeHole(Minecraft client, BlockPos pos) {
+            if (!client.level.getBlockState(pos).isAir()
+                    || !client.level.getBlockState(pos.above()).isAir()
+                    || !isResistant(client.level.getBlockState(pos.below()))) {
+                return false;
+            }
+
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos wall = pos.relative(direction);
+                if (!isResistant(client.level.getBlockState(wall))
+                        || !isResistant(client.level.getBlockState(wall.above()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean isResistant(BlockState state) {
+            return state.is(Blocks.OBSIDIAN)
+                    || state.is(Blocks.CRYING_OBSIDIAN)
+                    || state.is(Blocks.BEDROCK);
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            int x = 8;
+            int y = 425;
+            HudRenderUtil.line(client, graphics, "SAFE HOLES  " + holes.size(), x, y);
+            y += 20;
+            for (String line : holes) {
+                y = HudRenderUtil.line(client, graphics, line, x, y);
+            }
+        }
+
+        private record HoleHit(BlockPos position, double distanceSquared) {
+        }
+    }
+
+    /**
+     * Looks for tunnel-like cross sections in a small bounded area around the
+     * player. This is a local-world heuristic, not a remote chunk scanner.
+     */
+    private static final class TunnelFinderModule extends HudModule {
+        private int ticks;
+        private List<String> tunnels = List.of();
+
+        private TunnelFinderModule() {
+            super("tunnel-finder", "Tunnel Finder",
+                    "Finds long, enclosed 2-block-high passages in nearby loaded blocks.",
+                    Category.WORLD, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null || client.level == null) {
+                ticks = 0;
+                tunnels = List.of();
+                return;
+            }
+            if (++ticks < 80) {
+                return;
+            }
+            ticks = 0;
+
+            var player = client.player;
+            int minX = player.getBlockX() - 8;
+            int maxX = player.getBlockX() + 8;
+            int minY = player.getBlockY() - 4;
+            int maxY = player.getBlockY() + 2;
+            int minZ = player.getBlockZ() - 8;
+            int maxZ = player.getBlockZ() + 8;
+            List<TunnelHit> hits = new ArrayList<>();
+
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    int run = 0;
+                    for (int x = minX; x <= maxX; x++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (isTunnelCrossSection(client, pos, true)) {
+                            run++;
+                            if (run == 6) {
+                                BlockPos start = new BlockPos(x - 5, y, z);
+                                hits.add(new TunnelHit(start,
+                                        player.distanceToSqr(start.getX() + 0.5D,
+                                                start.getY() + 0.5D, start.getZ() + 0.5D)));
+                            }
+                        } else {
+                            run = 0;
+                        }
+                    }
+                }
+
+                for (int x = minX; x <= maxX; x++) {
+                    int run = 0;
+                    for (int z = minZ; z <= maxZ; z++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (isTunnelCrossSection(client, pos, false)) {
+                            run++;
+                            if (run == 6) {
+                                BlockPos start = new BlockPos(x, y, z - 5);
+                                hits.add(new TunnelHit(start,
+                                        player.distanceToSqr(start.getX() + 0.5D,
+                                                start.getY() + 0.5D, start.getZ() + 0.5D)));
+                            }
+                        } else {
+                            run = 0;
+                        }
+                    }
+                }
+            }
+
+            tunnels = hits.stream()
+                    .sorted(Comparator.comparingDouble(TunnelHit::distanceSquared))
+                    .limit(4)
+                    .map(hit -> hit.position().getX() + " "
+                            + hit.position().getY() + " " + hit.position().getZ()
+                            + "  " + String.format(Locale.ROOT, "%.1fm",
+                            Math.sqrt(hit.distanceSquared())))
+                    .toList();
+        }
+
+        private static boolean isTunnelCrossSection(Minecraft client, BlockPos pos, boolean alongX) {
+            if (!client.level.getBlockState(pos).isAir()
+                    || !client.level.getBlockState(pos.above()).isAir()
+                    || !client.level.getBlockState(pos.below()).blocksMotion()
+                    || !client.level.getBlockState(pos.above(2)).blocksMotion()) {
+                return false;
+            }
+
+            Direction firstSide = alongX ? Direction.NORTH : Direction.WEST;
+            Direction secondSide = alongX ? Direction.SOUTH : Direction.EAST;
+            return client.level.getBlockState(pos.relative(firstSide)).blocksMotion()
+                    && client.level.getBlockState(pos.relative(secondSide)).blocksMotion();
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            int x = 8;
+            int y = 525;
+            HudRenderUtil.line(client, graphics, "TUNNEL CANDIDATES  " + tunnels.size(), x, y);
+            y += 20;
+            for (String line : tunnels) {
+                y = HudRenderUtil.line(client, graphics, line, x, y);
+            }
+        }
+
+        private record TunnelHit(BlockPos position, double distanceSquared) {
+        }
+    }
+
+    private static final class LightLevelModule extends HudModule {
+        private LightLevelModule() {
+            super("light-level", "Light Level",
+                    "Shows block and sky light at your current position.",
+                    Category.HUD, false);
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            if (client.player == null || client.level == null) {
+                return;
+            }
+
+            BlockPos position = client.player.blockPosition();
+            int blockLight = client.level.getBrightness(LightLayer.BLOCK, position);
+            int skyLight = client.level.getBrightness(LightLayer.SKY, position);
+            String risk = blockLight <= 7 && skyLight <= 7 ? "LOW LIGHT" : "LIT";
+
+            int x = client.getWindow().getGuiScaledWidth() - 150;
+            int y = 346;
+            HudRenderUtil.line(client, graphics, "LIGHT  BLOCK " + blockLight
+                    + "  SKY " + skyLight + "  " + risk, x, y);
         }
     }
 
