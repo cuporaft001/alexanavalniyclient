@@ -2,7 +2,6 @@ package dev.alexanavalniy.client.hud;
 
 import dev.alexanavalniy.client.AlexaNavalniyClient;
 import dev.alexanavalniy.client.module.HudModule;
-import dev.alexanavalniy.client.module.Module;
 import dev.alexanavalniy.client.module.ModuleManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
@@ -25,10 +24,8 @@ public final class HudRenderer {
         if (client.player == null || client.level == null) {
             return;
         }
-        for (Module module : ModuleManager.getModules()) {
-            if (module.isEnabled() && module instanceof HudModule hudModule) {
-                hudModule.render(client, graphics);
-            }
+        for (HudModule module : ModuleManager.getEnabledHudModules()) {
+            module.render(client, graphics);
         }
     }
 }
