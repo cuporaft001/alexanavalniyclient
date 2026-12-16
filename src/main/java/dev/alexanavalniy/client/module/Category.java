@@ -7,6 +7,7 @@ public enum Category {
     PLAYER("Player"),
     WORLD("World"),
     HUD("HUD"),
+    PERFORMANCE("Performance"),
     MISC("Misc");
 
     private final String title;
