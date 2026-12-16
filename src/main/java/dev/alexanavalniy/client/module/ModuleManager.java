@@ -59,6 +59,7 @@ public final class ModuleManager {
     public static void refreshCaches() {
         enabledModules = MODULES.stream()
                 .filter(Module::isEnabled)
+                .filter(Module::showInActiveList)
                 .sorted(Comparator.comparing(Module::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         enabledHudModules = enabledModules.stream()
@@ -87,7 +88,7 @@ public final class ModuleManager {
                 ConfigManager.save();
             }
 
-            if (module.isEnabled()) {
+            if (module.isEnabled() && module.shouldRunTick()) {
                 module.onClientTick(client);
             }
         }
