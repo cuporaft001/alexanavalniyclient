@@ -5,6 +5,7 @@ import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.HudModule;
 import dev.alexanavalniy.client.module.Module;
 import dev.alexanavalniy.client.module.ModuleManager;
+import dev.alexanavalniy.client.module.ModuleSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -105,6 +106,16 @@ public final class DefaultModules {
 
         private FullBrightModule() {
             super("fullbright", "FullBright", "Temporarily raises the local gamma setting for better visibility.", Category.RENDER, false);
+            addSetting(ModuleSetting.decimal("brightness", "Brightness",
+                    "Local gamma intensity while enabled.", 16.0D, 4.0D, 16.0D, 1.0D));
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            ModuleSetting brightness = setting("brightness");
+            if (client != null && brightness != null) {
+                client.options.gamma().set(brightness.doubleValue());
+            }
         }
 
         @Override
@@ -114,7 +125,7 @@ public final class DefaultModules {
             }
             previousGamma = client.options.gamma().get();
             captured = true;
-            client.options.gamma().set(16.0D);
+            client.options.gamma().set(setting("brightness").doubleValue());
         }
 
         @Override
@@ -132,6 +143,16 @@ public final class DefaultModules {
 
         private ZoomModule() {
             super("zoom", "Zoom", "Sets a tighter vanilla field of view while enabled; restores your previous FOV when disabled.", Category.RENDER, false);
+            addSetting(ModuleSetting.integer("zoom-fov", "Zoom FOV",
+                    "Field of view used while zoom is enabled.", 30, 10, 70, 2));
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            ModuleSetting zoomFov = setting("zoom-fov");
+            if (client != null && zoomFov != null) {
+                client.options.fov().set(zoomFov.intValue());
+            }
         }
 
         @Override
@@ -141,7 +162,7 @@ public final class DefaultModules {
             }
             previousFov = client.options.fov().get();
             captured = true;
-            client.options.fov().set(30);
+            client.options.fov().set(setting("zoom-fov").intValue());
         }
 
         @Override
