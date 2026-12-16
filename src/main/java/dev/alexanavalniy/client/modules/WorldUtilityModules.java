@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -34,6 +35,7 @@ public final class WorldUtilityModules {
                 new SafeHoleFinderModule(),
                 new TunnelFinderModule(),
                 new LightLevelModule(),
+                new StorageClusterFinderModule(),
                 new WaypointModule()
         );
     }
@@ -436,6 +438,93 @@ public final class WorldUtilityModules {
                             + "  ARMOR  " + armor, x, y);
             HudRenderUtil.line(client, graphics,
                     String.format(Locale.ROOT, "DISTANCE  %.1fm", distance), x, y + 20);
+        }
+    }
+
+    /**
+     * Finds dense groups of storage-like blocks in the local client world.
+     * Each group is derived only from currently available block states.
+     */
+    private static final class StorageClusterFinderModule extends HudModule {
+        private int ticks;
+        private List<String> clusters = List.of();
+
+        private StorageClusterFinderModule() {
+            super("storage-cluster-finder", "Storage Cluster Finder",
+                    "Finds local clusters of three or more storage/workstation blocks.",
+                    Category.WORLD, false);
+        }
+
+        @Override
+        public void onClientTick(Minecraft client) {
+            if (client.player == null || client.level == null) {
+                ticks = 0;
+                clusters = List.of();
+                return;
+            }
+            if (++ticks < 60) {
+                return;
+            }
+            ticks = 0;
+
+            Player player = client.player;
+            List<BlockPos> positions = new ArrayList<>();
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+            for (int x = player.getBlockX() - 16; x <= player.getBlockX() + 16; x++) {
+                for (int y = player.getBlockY() - 8; y <= player.getBlockY() + 8; y++) {
+                    for (int z = player.getBlockZ() - 16; z <= player.getBlockZ() + 16; z++) {
+                        cursor.set(x, y, z);
+                        if (isStorageLike(client.level.getBlockState(cursor))) {
+                            positions.add(new BlockPos(x, y, z));
+                        }
+                    }
+                }
+            }
+
+            List<ClusterHit> found = new ArrayList<>();
+            for (BlockPos anchor : positions) {
+                int count = 0;
+                for (BlockPos candidate : positions) {
+                    if (anchor.distSqr(candidate) <= 36.0D) {
+                        count++;
+                    }
+                }
+                if (count >= 3) {
+                    double distance = player.distanceToSqr(
+                            anchor.getX() + 0.5D, anchor.getY() + 0.5D, anchor.getZ() + 0.5D);
+                    found.add(new ClusterHit(anchor, count, distance));
+                }
+            }
+
+            clusters = found.stream()
+                    .sorted(Comparator.comparingInt(ClusterHit::count).reversed()
+                            .thenComparingDouble(ClusterHit::distanceSquared))
+                    .limit(3)
+                    .map(hit -> hit.count() + " blocks near "
+                            + hit.position().getX() + " " + hit.position().getY() + " " + hit.position().getZ()
+                            + "  " + String.format(Locale.ROOT, "%.1fm",
+                            Math.sqrt(hit.distanceSquared())))
+                    .toList();
+        }
+
+        private static boolean isStorageLike(BlockState state) {
+            return StorageFinderModule.isStorage(state)
+                    || state.getBlock() instanceof ShulkerBoxBlock;
+        }
+
+        @Override
+        public void render(Minecraft client, GuiGraphics graphics) {
+            int x = 8;
+            int y = 565;
+            HudRenderUtil.line(client, graphics, "STORAGE CLUSTERS  " + clusters.size(), x, y);
+            y += 20;
+            for (String line : clusters) {
+                y = HudRenderUtil.line(client, graphics, line, x, y);
+            }
+        }
+
+        private record ClusterHit(BlockPos position, int count, double distanceSquared) {
         }
     }
 
