@@ -214,10 +214,11 @@ public final class ExtendedModules {
     private static final class PlayerRadarModule extends HudModule {
         private int ticks;
         private List<String> players = List.of();
+        private List<RadarEntry> radarPlayers = List.of();
 
         private PlayerRadarModule() {
             super("player-radar", "Player Radar",
-                    "Lists nearby loaded players with distance and coordinates.",
+                    "Shows a top-down radar and a list of nearby loaded players within 96 blocks.",
                     Category.RENDER, false);
         }
 
@@ -225,6 +226,7 @@ public final class ExtendedModules {
         public void onClientTick(Minecraft client) {
             if (client.player == null || client.level == null) {
                 players = List.of();
+                radarPlayers = List.of();
                 ticks = 0;
                 return;
             }
@@ -234,12 +236,17 @@ public final class ExtendedModules {
             ticks = 0;
 
             Player self = client.player;
-            players = client.level.players().stream()
+            radarPlayers = client.level.players().stream()
                     .filter(player -> player != self && player.isAlive())
                     .map(player -> new RadarEntry(player.getDisplayName().getString(),
-                            self.distanceTo(player), player.getBlockX(), player.getBlockY(), player.getBlockZ()))
+                            self.distanceTo(player), player.getBlockX(), player.getBlockY(), player.getBlockZ(),
+                            player.getX() - self.getX(), player.getZ() - self.getZ()))
                     .filter(entry -> entry.distance() <= 96.0F)
                     .sorted(Comparator.comparingDouble(RadarEntry::distance))
+                    .limit(8)
+                    .toList();
+
+            players = radarPlayers.stream()
                     .limit(5)
                     .map(entry -> entry.name() + "  " + String.format(Locale.ROOT, "%.1fm", entry.distance())
                             + "  [" + entry.x() + " " + entry.y() + " " + entry.z() + "]")
@@ -248,16 +255,38 @@ public final class ExtendedModules {
 
         @Override
         public void render(Minecraft client, GuiGraphics graphics) {
-            int x = client.getWindow().getGuiScaledWidth() - 210;
+            int screenWidth = client.getWindow().getGuiScaledWidth();
+            int radarX = screenWidth - 124;
+            int radarY = 42;
+            int centerX = radarX + 56;
+            int centerY = radarY + 56;
+            int radius = 46;
+
+            graphics.fill(radarX, radarY, radarX + 112, radarY + 112, 0xD9101012);
+            graphics.fill(radarX, radarY, radarX + 112, radarY + 2, HudRenderUtil.RED);
+            graphics.fill(centerX, radarY + 7, centerX + 1, radarY + 105, 0xFF51484B);
+            graphics.fill(radarX + 7, centerY, radarX + 105, centerY + 1, 0xFF51484B);
+            graphics.drawString(client.font, "N", centerX - 2, radarY + 5, HudRenderUtil.WHITE, false);
+
+            for (RadarEntry entry : radarPlayers) {
+                int dotX = centerX + (int) Math.round(entry.offsetX() / 96.0D * radius);
+                int dotY = centerY + (int) Math.round(entry.offsetZ() / 96.0D * radius);
+                graphics.fill(dotX - 2, dotY - 2, dotX + 3, dotY + 3, HudRenderUtil.RED);
+            }
+
+            graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, HudRenderUtil.WHITE);
+
+            int x = screenWidth - 210;
             int y = 164;
-            HudRenderUtil.line(client, graphics, "PLAYER RADAR  " + players.size(), x, y);
+            HudRenderUtil.line(client, graphics, "PLAYER RADAR  " + radarPlayers.size(), x, y);
             y += 20;
             for (String line : players) {
                 y = HudRenderUtil.line(client, graphics, line, x, y);
             }
         }
 
-        private record RadarEntry(String name, float distance, int x, int y, int z) {
+        private record RadarEntry(String name, float distance, int x, int y, int z,
+                                  double offsetX, double offsetZ) {
         }
     }
 
