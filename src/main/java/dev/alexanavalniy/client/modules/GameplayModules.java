@@ -4,6 +4,7 @@ import dev.alexanavalniy.client.hud.HudRenderUtil;
 import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.HudModule;
 import dev.alexanavalniy.client.module.Module;
+import dev.alexanavalniy.client.module.ModuleSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.component.DataComponents;
@@ -144,8 +145,10 @@ public final class GameplayModules {
 
         private AutoEatModule() {
             super("auto-eat", "AutoEat",
-                    "Eats food from the offhand or hotbar when hunger reaches 16 or lower.",
+                    "Eats food from the offhand or hotbar when hunger reaches the configured threshold.",
                     Category.PLAYER, false);
+            addSetting(ModuleSetting.integer("hunger-threshold", "Hunger threshold",
+                    "Start eating at or below this hunger level.", 16, 1, 19, 1));
         }
 
         @Override
@@ -162,7 +165,7 @@ public final class GameplayModules {
             }
 
             if (!eating) {
-                if (player.isUsingItem() || player.getFoodData().getFoodLevel() > 16) {
+                if (player.isUsingItem() || player.getFoodData().getFoodLevel() > setting("hunger-threshold").intValue()) {
                     return;
                 }
 
