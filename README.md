@@ -1,49 +1,87 @@
 # ALEXA NAVALNIY CLIENT
 
-A client-side Minecraft utility mod for **Minecraft Java 1.21.11**, **Fabric**, and **Java 21**. The visual identity is crimson red and near-black.
+A client-side Minecraft utility client for **Minecraft Java 1.21.11**, **Fabric**, and **Java 21**. Visual identity: crimson red and near-black.
 
-## Implemented in this build
+## Current implementation
 
-### ClickGUI
+This repository currently contains **46 implemented modules** in nine categories. Features are written for this project and are inspired by common client/add-on workflows; this is not a binary or source-level port of every third-party addon.
+
+### ClickGUI and controls
 - Open with **Right Shift**.
-- Seven categories with clickable module cards.
-- Enabled/disabled state is visible directly on each card.
-- Module state is saved automatically to `config/alexanavalniyclient.properties`.
+- Nine categories: Combat, Movement, Render, Player, World, HUD, Performance, Automation, Misc.
+- Left-click a module card to toggle it.
+- Right-click a module card, then press a key to assign a keybind.
+- Press Escape while binding to clear the keybind.
+- Enabled states and keybinds save to `config/alexanavalniyclient.properties`.
 
-### Combat information
-- **Target Info** — name and distance of the entity currently under the crosshair.
+### Combat
+- **Target Info** — name and distance of the entity under the crosshair.
 - **Attack Cooldown** — vanilla attack recharge percentage.
+- **Target Vitals** — health, absorption, armor and distance for the targeted living entity.
+- **Crystal PvP Helper** — counts crystals, obsidian, anchors, glowstone and totems in inventory.
+- **AutoTotem** — equips a totem from the normal inventory into the offhand when the offhand is empty or health is low.
+- **AutoWeapon** — selects the highest-damage hotbar weapon while attacking a living target; restores the previous slot afterwards.
 
 ### Movement
-- **Sprint Assist** — uses normal vanilla sprinting while forward is held and basic movement conditions allow it.
+- **Sprint Assist** — uses vanilla sprinting while moving forward.
+- **AutoWalk** — holds the normal forward input while enabled.
+- **SafeWalk** — uses vanilla sneak input near a predicted ledge.
+- **Movement Telemetry** — horizontal/vertical speed, movement state, fall distance and sprint state.
 
-### Render
-- **FullBright** — temporarily raises the local gamma option and restores its previous value when disabled.
-- **Zoom** — temporarily sets the FOV to 30 and restores the previous FOV when disabled.
-
-### Player information
-- **Armor Status** — durability percentage for equipped armor.
-- **Potion Effects** — active effect names, levels, and remaining durations.
-- **Item Durability** — remaining durability for the held and offhand items.
+### Player and inventory
+- **AutoTool** — selects a suitable hotbar tool when mining and restores the previous slot.
+- **AutoEat** — eats from the offhand or hotbar when hunger is 16 or lower.
+- **AutoArmor** — equips better armor using normal player-inventory interactions.
+- **AutoReplenish** — refills a low selected hotbar stack from the main inventory.
+- **Armor Status** — durability percentages for equipped armor.
+- **Armor Warning** — warns when equipped armor durability reaches 35% or less.
+- **Item Durability** — remaining durability for held and offhand items.
 - **Food Status** — hunger and saturation.
+- **Potion Effects** — active effects, levels and remaining durations.
+- **Low Health Alert** — HUD warning at six hearts or less.
+- **Totem Counter** — counts totems in inventory and offhand.
 
-### World and HUD
-- **Coordinates** — precise XYZ and block coordinates.
+### Render and entity information
+- **FullBright** — temporarily raises local gamma and restores it when disabled.
+- **Zoom** — temporarily changes FOV and restores the previous value.
+- **Player Radar** — top-down local radar plus a list of nearby loaded players.
+- **Entity Finder** — lists nearby loaded living entities with distance and coordinates.
+- **Block Inspector** — name, coordinates and face of the targeted block.
+- **Keystrokes** — live movement/jump/sneak key states.
+
+### World and discovery tools
+- **Coordinates** — XYZ and block coordinates.
 - **Direction** — cardinal facing direction.
+- **Chunk Coordinates** — chunk, region and in-chunk coordinates.
+- **World Info** — dimension, biome, world time and weather.
+- **Waypoint** — remembers your position when enabled and shows distance in the same dimension.
+- **Storage Finder** — finds nearby storage blocks and spawners in client-known world data.
+- **Ore Surveyor** — finds ore blocks already present in the client world.
+- **Safe Hole Finder** — finds nearby 1x1 holes with resistant floors and walls.
+- **Tunnel Finder** — identifies tunnel-like passages in nearby loaded blocks.
+- **Crop Surveyor** — counts mature crops and lists nearby harvest positions.
+- **Placement Assistant** — shows the adjacent position and face for manual block placement.
+- **Light Level** — block and sky light at the player's position.
+
+### HUD, misc and performance
 - **Watermark** — ALEXA NAVALNIY CLIENT branding.
-- **FPS Counter** — live frame rate.
-- **Keystrokes** — live WASD, jump, and sneak key states.
+- **FPS Counter** — current frame rate.
 - **Active Modules** — enabled module list.
 - **Clock** — local system time.
+- **Performance Monitor** — FPS, estimated frame time, Java memory use and module count.
 
-All modules above have implemented behavior; there are no placeholder module entries in this release.
+## Performance design
+- Active module and HUD-module lists are cached and refreshed on module-state changes.
+- HUD rendering iterates the cached enabled HUD list.
+- World scans are bounded to a local radius and run periodically rather than every frame.
+- Search tools use block/entity data already available to the client and do not request hidden chunk data.
 
 ## Build
 
 Requirements:
 - JDK 21
-- Gradle 9.2.1 or a compatible Gradle 9.2+ installation
-- Internet connection for Gradle/Minecraft/Fabric dependency downloads
+- Gradle 9.2.1 or compatible Gradle 9.2+
+- Internet access for Gradle, Minecraft and Fabric dependencies
 
 Run:
 
@@ -53,19 +91,21 @@ gradle clean build
 
 The remapped JAR is created in `build/libs/`.
 
-A GitHub Actions workflow runs the same build on pushes and pull requests. It attempts to upload the JAR as an artifact when the repository's Actions storage quota allows it.
+GitHub Actions runs the build on pushes and pull requests. The JAR upload depends on the repository's Actions artifact-storage quota.
 
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11.
 2. Install Fabric API for Minecraft 1.21.11.
-3. Put the built `alexa-navalniy-client-*.jar` into the `.minecraft/mods` folder.
+3. Put `alexa-navalniy-client-*.jar` from `build/libs/` into the `.minecraft/mods` folder.
 4. Launch the Fabric 1.21.11 profile.
-5. Press **Right Shift** in-game to open the client menu.
+5. Press **Right Shift** in-game to open ClickGUI.
 
-## Scope and compatibility
+## Compatibility and scope
 
-This is a client-side mod. It does not include anti-cheat bypass, stealth, packet spoofing, or automated attacks against other players. FullBright, Zoom, HUD overlays, and information panels only change the local client experience; Sprint Assist invokes vanilla sprint behavior.
+This is a client-side mod. It does not include hidden anti-cheat bypasses, anti-ESP bypass, stealth, packet spoofing, server-crash/dupe exploits, or automated attacks against other players. World discovery features only inspect block and entity data the client already has.
+
+The project is being expanded in stages. The modules above are implemented in this repository; this does not claim feature parity with every module from Meteor Client or all community addons. Third-party source is not copied into this MIT-licensed project without license compatibility review.
 
 ## Project layout
 
@@ -81,4 +121,10 @@ src/main/java/dev/alexanavalniy/client/
   module/HudModule.java
   module/ModuleManager.java
   modules/DefaultModules.java
+  modules/GameplayModules.java
+  modules/ExtendedModules.java
+  modules/InventoryModules.java
+  modules/MovementModules.java
+  modules/PerformanceModules.java
+  modules/WorldUtilityModules.java
 ```
