@@ -26,9 +26,18 @@ public final class ConfigManager {
         try (Reader reader = Files.newBufferedReader(CONFIG_FILE)) {
             properties.load(reader);
             for (Module module : ModuleManager.getModules()) {
-                String value = properties.getProperty("module." + module.id());
-                if (value != null) {
-                    module.setEnabled(Boolean.parseBoolean(value), client);
+                String enabledValue = properties.getProperty("module." + module.id());
+                if (enabledValue != null) {
+                    module.setEnabled(Boolean.parseBoolean(enabledValue), client);
+                }
+
+                String keybindValue = properties.getProperty("keybind." + module.id());
+                if (keybindValue != null) {
+                    try {
+                        module.setKeybind(Integer.parseInt(keybindValue));
+                    } catch (NumberFormatException ignored) {
+                        System.err.println("[ALEXA NAVALNIY] Ignoring invalid keybind for " + module.id());
+                    }
                 }
             }
         } catch (Exception exception) {
@@ -40,11 +49,12 @@ public final class ConfigManager {
         Properties properties = new Properties();
         for (Module module : ModuleManager.getModules()) {
             properties.setProperty("module." + module.id(), Boolean.toString(module.isEnabled()));
+            properties.setProperty("keybind." + module.id(), Integer.toString(module.keybind()));
         }
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
             try (Writer writer = Files.newBufferedWriter(CONFIG_FILE)) {
-                properties.store(writer, "ALEXA NAVALNIY CLIENT module configuration");
+                properties.store(writer, "ALEXA NAVALNIY CLIENT module configuration and keybinds");
             }
         } catch (Exception exception) {
             System.err.println("[ALEXA NAVALNIY] Config save failed: " + exception.getMessage());

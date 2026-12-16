@@ -1,5 +1,7 @@
 package dev.alexanavalniy.client.module;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.alexanavalniy.client.config.ConfigManager;
 import dev.alexanavalniy.client.modules.DefaultModules;
 import dev.alexanavalniy.client.modules.ExtendedModules;
 import dev.alexanavalniy.client.modules.InventoryModules;
@@ -72,8 +74,20 @@ public final class ModuleManager {
     }
 
     public static void tick(Minecraft client) {
-        for (Module module : enabledModules) {
-            module.onClientTick(client);
+        boolean canReadKeybinds = client.screen == null;
+        for (Module module : MODULES) {
+            boolean keyDown = canReadKeybinds
+                    && module.keybind() != Module.UNBOUND
+                    && InputConstants.isKeyDown(client.getWindow(), module.keybind());
+
+            if (module.updateKeybindState(keyDown)) {
+                module.toggle(client);
+                ConfigManager.save();
+            }
+
+            if (module.isEnabled()) {
+                module.onClientTick(client);
+            }
         }
     }
 }

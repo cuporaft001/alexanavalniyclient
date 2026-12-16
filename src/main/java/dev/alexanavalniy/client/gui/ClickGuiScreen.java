@@ -1,15 +1,18 @@
 package dev.alexanavalniy.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.alexanavalniy.client.config.ConfigManager;
 import dev.alexanavalniy.client.hud.HudRenderUtil;
 import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.Module;
 import dev.alexanavalniy.client.module.ModuleManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -22,6 +25,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int MUTED_COLOR = 0xFFB7AEB0;
 
     private Category selectedCategory = Category.COMBAT;
+    private Module bindingModule;
     private int panelLeft;
     private int panelTop;
 
@@ -49,13 +53,18 @@ public final class ClickGuiScreen extends Screen {
                 HudRenderUtil.WHITE, false);
         graphics.drawString(font, "CLIENT  /  1.21.11  /  FABRIC", panelLeft + 18, panelTop + 30,
                 HudRenderUtil.RED, false);
-        graphics.drawString(font, "RIGHT SHIFT", right - 102, panelTop + 20,
-                MUTED_COLOR, false);
+
+        String headerAction = bindingModule == null
+                ? "RIGHT SHIFT"
+                : "BIND: " + bindingModule.name();
+        graphics.drawString(font, headerAction,
+                right - font.width(headerAction) - 18, panelTop + 20,
+                bindingModule == null ? MUTED_COLOR : HudRenderUtil.RED, false);
 
         drawCategories(graphics, mouseX, mouseY);
         drawModules(graphics, mouseX, mouseY);
 
-        graphics.drawString(font, "Click a card to toggle a module     •     Settings save automatically",
+        graphics.drawString(font, "LMB toggle   •   RMB bind   •   ESC clear bind",
                 panelLeft + 154, bottom - 25, MUTED_COLOR, false);
     }
 
@@ -76,8 +85,8 @@ public final class ClickGuiScreen extends Screen {
         }
 
         graphics.fill(x, panelTop + PANEL_HEIGHT - 54, x + 112, panelTop + PANEL_HEIGHT - 53, 0xFF393033);
-        graphics.drawString(font, ModuleManager.getModules().size() + " MODULES", x + 2, panelTop + PANEL_HEIGHT - 41,
-                HudRenderUtil.RED, false);
+        graphics.drawString(font, ModuleManager.getModules().size() + " MODULES",
+                x + 2, panelTop + PANEL_HEIGHT - 41, HudRenderUtil.RED, false);
         graphics.drawString(font, "CRIMSON BUILD", x + 2, panelTop + PANEL_HEIGHT - 27,
                 MUTED_COLOR, false);
     }
@@ -122,8 +131,15 @@ public final class ClickGuiScreen extends Screen {
             graphics.drawString(font, module.name(), x + 11, y + 9, HudRenderUtil.WHITE, false);
             graphics.drawString(font, state, x + cardWidth - font.width(state) - 10,
                     y + 9, stateColor, false);
+
+            String keyName = module.keybind() == Module.UNBOUND
+                    ? "UNBOUND"
+                    : InputConstants.Type.KEYSYM.getOrCreate(module.keybind()).getDisplayName().getString();
+            String keyLabel = "KEY " + keyName;
+            graphics.drawString(font, keyLabel,
+                    x + cardWidth - font.width(keyLabel) - 10, y + 27, MUTED_COLOR, false);
             drawTrimmedDescription(graphics, module.description(), x + 11, y + 27,
-                    cardWidth - 20, MUTED_COLOR);
+                    cardWidth - font.width(keyLabel) - 34, MUTED_COLOR);
         }
     }
 
@@ -143,18 +159,21 @@ public final class ClickGuiScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() != 0) {
+        if (event.button() != 0 && event.button() != 1) {
             return super.mouseClicked(event, doubled);
         }
 
         int categoryX = panelLeft + 14;
         int categoryY = panelTop + 62;
-        for (Category category : Category.values()) {
-            if (inside(mouseX, mouseY, categoryX, categoryY, 112, 25)) {
-                selectedCategory = category;
-                return true;
+        if (event.button() == 0) {
+            for (Category category : Category.values()) {
+                if (inside(mouseX, mouseY, categoryX, categoryY, 112, 25)) {
+                    selectedCategory = category;
+                    bindingModule = null;
+                    return true;
+                }
+                categoryY += 31;
             }
-            categoryY += 31;
         }
 
         List<Module> modules = ModuleManager.getModules(selectedCategory);
@@ -170,12 +189,33 @@ public final class ClickGuiScreen extends Screen {
             int x = startX + column * (cardWidth + gapX);
             int y = startY + row * (cardHeight + gapY);
             if (inside(mouseX, mouseY, x, y, cardWidth, cardHeight)) {
-                modules.get(index).toggle(Minecraft.getInstance());
+                Module module = modules.get(index);
+                if (event.button() == 1) {
+                    bindingModule = module;
+                    return true;
+                }
+
+                module.toggle(Minecraft.getInstance());
                 ConfigManager.save();
                 return true;
             }
         }
         return super.mouseClicked(event, doubled);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (bindingModule != null) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_UNKNOWN) {
+                bindingModule.setKeybind(Module.UNBOUND);
+            } else {
+                bindingModule.setKeybind(event.key());
+            }
+            ConfigManager.save();
+            bindingModule = null;
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
