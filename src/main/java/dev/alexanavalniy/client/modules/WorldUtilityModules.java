@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -509,7 +510,19 @@ public final class WorldUtilityModules {
         }
 
         private static boolean isStorageLike(BlockState state) {
-            return StorageFinderModule.isStorage(state)
+            return state.is(Blocks.CHEST)
+                    || state.is(Blocks.TRAPPED_CHEST)
+                    || state.is(Blocks.ENDER_CHEST)
+                    || state.is(Blocks.BARREL)
+                    || state.is(Blocks.DISPENSER)
+                    || state.is(Blocks.DROPPER)
+                    || state.is(Blocks.HOPPER)
+                    || state.is(Blocks.FURNACE)
+                    || state.is(Blocks.BLAST_FURNACE)
+                    || state.is(Blocks.SMOKER)
+                    || state.is(Blocks.BREWING_STAND)
+                    || state.is(Blocks.BEACON)
+                    || state.is(Blocks.ENCHANTING_TABLE)
                     || state.getBlock() instanceof ShulkerBoxBlock;
         }
 
