@@ -27,10 +27,10 @@ public final class HudRenderer {
         for (HudModule module : ModuleManager.getEnabledHudModules()) {
             int offsetX = module.setting("hud-offset-x") == null ? 0 : module.setting("hud-offset-x").intValue();
             int offsetY = module.setting("hud-offset-y") == null ? 0 : module.setting("hud-offset-y").intValue();
-            graphics.pose().pushPose();
-            graphics.pose().translate(offsetX, offsetY, 0.0D);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) offsetX, (float) offsetY);
             module.render(client, graphics);
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 }
