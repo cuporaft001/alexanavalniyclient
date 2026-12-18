@@ -315,8 +315,7 @@ public final class ClickGuiScreen extends Screen {
             return true;
         }
         if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 543, bottom - 38, 45, 24)) {
-            List<String> profiles = ProfileManager.exportedProfiles();
-            if (!profiles.isEmpty()) ProfileManager.importProfile(profiles.getLast(), Minecraft.getInstance());
+            ProfileManager.importProfile("custom", Minecraft.getInstance());
             return true;
         }
         if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 593, bottom - 38, 78, 24)) {
