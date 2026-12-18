@@ -459,7 +459,7 @@ public final class ClickGuiScreen extends Screen {
     private static char searchCharacter(int key) {
         if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) return (char) ('a' + key - GLFW.GLFW_KEY_A);
         if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) return (char) ('0' + key - GLFW.GLFW_KEY_0);
-        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_UNDERSCORE) return ' ';
+        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_MINUS) return ' ';
         return 0;
     }
 
