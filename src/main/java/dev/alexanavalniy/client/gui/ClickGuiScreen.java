@@ -87,6 +87,7 @@ public final class ClickGuiScreen extends Screen {
         graphics.drawString(font, profileLabel, panelLeft + 365, bottom - 25, HudRenderUtil.RED, false);
         graphics.drawString(font, "SAVE", panelLeft + 500, bottom - 25, MUTED_COLOR, false);
         graphics.drawString(font, "LOAD", panelLeft + 550, bottom - 25, MUTED_COLOR, false);
+        graphics.drawString(font, "HUD EDITOR", panelLeft + 600, bottom - 25, HudRenderUtil.RED, false);
     }
 
     private void drawCategories(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -315,6 +316,10 @@ public final class ClickGuiScreen extends Screen {
         if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 543, bottom - 38, 45, 24)) {
             List<String> profiles = ProfileManager.exportedProfiles();
             if (!profiles.isEmpty()) ProfileManager.importProfile(profiles.getLast(), Minecraft.getInstance());
+            return true;
+        }
+        if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 593, bottom - 38, 78, 24)) {
+            Minecraft.getInstance().setScreen(new HudEditorScreen());
             return true;
         }
 
