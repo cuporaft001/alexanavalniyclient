@@ -1,7 +1,8 @@
 package dev.alexanavalniy.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.alexanavalniy.client.config.ConfigManager;\nimport dev.alexanavalniy.client.config.ProfileManager;
+import dev.alexanavalniy.client.config.ConfigManager;
+import dev.alexanavalniy.client.config.ProfileManager;
 import dev.alexanavalniy.client.hud.HudRenderUtil;
 import dev.alexanavalniy.client.module.Category;
 import dev.alexanavalniy.client.module.Module;
