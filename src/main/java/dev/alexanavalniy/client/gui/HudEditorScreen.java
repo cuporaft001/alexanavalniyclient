@@ -6,6 +6,7 @@ import dev.alexanavalniy.client.module.HudModule;
 import dev.alexanavalniy.client.module.ModuleManager;
 import dev.alexanavalniy.client.module.ModuleSetting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -15,8 +16,6 @@ import java.util.List;
 public final class HudEditorScreen extends Screen {
     private List<HudModule> modules = List.of();
     private HudModule dragging;
-    private int lastMouseX;
-    private int lastMouseY;
     private int scroll;
 
     public HudEditorScreen() {
@@ -74,8 +73,6 @@ public final class HudEditorScreen extends Screen {
             if (event.x() >= left + 16 && event.x() <= left + 504
                     && event.y() >= py && event.y() <= py + 27) {
                 dragging = modules.get(i);
-                lastMouseX = (int) event.x();
-                lastMouseY = (int) event.y();
                 return true;
             }
         }
@@ -83,27 +80,25 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (dragging != null && button == 0) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (dragging != null && event.button() == 0) {
             ModuleSetting x = dragging.setting("hud-offset-x");
             ModuleSetting y = dragging.setting("hud-offset-y");
-            if (x != null) x.setNumber(x.intValue() + (int) Math.round(mouseX - lastMouseX));
-            if (y != null) y.setNumber(y.intValue() + (int) Math.round(mouseY - lastMouseY));
-            lastMouseX = (int) mouseX;
-            lastMouseY = (int) mouseY;
+            if (x != null) x.setNumber(x.intValue() + (int) Math.round(dragX));
+            if (y != null) y.setNumber(y.intValue() + (int) Math.round(dragY));
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && dragging != null) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 0 && dragging != null) {
             dragging = null;
             ConfigManager.save();
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
