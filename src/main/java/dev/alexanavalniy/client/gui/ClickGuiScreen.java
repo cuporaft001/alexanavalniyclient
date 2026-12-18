@@ -33,6 +33,8 @@ public final class ClickGuiScreen extends Screen {
     private int settingScroll;
     private int panelLeft;
     private int panelTop;
+    private String searchQuery = "";
+    private boolean searchActive;
 
     public ClickGuiScreen() {
         super(Component.literal("ALEXA NAVALNIY CLIENT"));
@@ -110,7 +112,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void drawModules(GuiGraphics graphics, int mouseX, int mouseY) {
-        List<Module> modules = ModuleManager.getModules(selectedCategory);
+        List<Module> modules = visibleModules();
         int startX = panelLeft + 145;
         int startY = panelTop + 66;
         int cardWidth = 158;
@@ -122,8 +124,9 @@ public final class ClickGuiScreen extends Screen {
         int maxScroll = Math.max(0, totalRows - visibleRows);
         moduleScroll = Math.max(0, Math.min(moduleScroll, maxScroll));
 
-        graphics.drawString(font, selectedCategory.title().toUpperCase(),
-                startX, panelTop + 49, HudRenderUtil.WHITE, false);
+        String searchLabel = (searchActive ? "SEARCH*  " : "SEARCH  ")
+                + (searchQuery.isEmpty() ? "click here and type..." : searchQuery);
+        graphics.drawString(font, searchLabel, startX, panelTop + 49, searchActive ? HudRenderUtil.RED : HudRenderUtil.WHITE, false);
         graphics.drawString(font, modules.size() + " ITEMS",
                 panelLeft + 397, panelTop + 49, MUTED_COLOR, false);
 
@@ -269,6 +272,13 @@ public final class ClickGuiScreen extends Screen {
             return super.mouseClicked(event, doubled);
         }
 
+        if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 145, panelTop + 42, 330, 20)) {
+            searchActive = true;
+            return true;
+        }
+        if (event.button() == 0 && !inside(mouseX, mouseY, panelLeft + 145, panelTop + 42, 330, 20)) {
+            searchActive = false;
+        }
         int categoryX = panelLeft + 14;
         int categoryY = panelTop + 66;
         if (event.button() == 0) {
@@ -341,7 +351,7 @@ public final class ClickGuiScreen extends Screen {
             }
         }
 
-        List<Module> modules = ModuleManager.getModules(selectedCategory);
+        List<Module> modules = visibleModules();
         int startX = panelLeft + 145;
         int startY = panelTop + 66;
         int cardWidth = 158;
@@ -381,7 +391,7 @@ public final class ClickGuiScreen extends Screen {
         int direction = verticalAmount > 0.0D ? -1 : 1;
 
         if (inside(mouseX, mouseY, panelLeft + 140, panelTop + 58, 335, 330)) {
-            int rows = (ModuleManager.getModules(selectedCategory).size() + 1) / 2;
+            int rows = (visibleModules().size() + 1) / 2;
             moduleScroll = Math.max(0, Math.min(Math.max(0, rows - 5), moduleScroll + direction));
             return true;
         }
@@ -396,6 +406,24 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (searchActive && bindingModule == null) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                searchActive = false;
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!searchQuery.isEmpty()) searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                moduleScroll = 0;
+                return true;
+            }
+            char typed = searchCharacter(event.key());
+            if (typed != 0 && searchQuery.length() < 32) {
+                searchQuery += typed;
+                moduleScroll = 0;
+                return true;
+            }
+            return true;
+        }
         if (bindingModule != null) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
                 bindingModule.setKeybind(Module.UNBOUND);
@@ -411,6 +439,23 @@ public final class ClickGuiScreen extends Screen {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    private List<Module> visibleModules() {
+        String query = searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
+        return ModuleManager.getModules(selectedCategory).stream()
+                .filter(module -> query.isEmpty()
+                        || module.name().toLowerCase(java.util.Locale.ROOT).contains(query)
+                        || module.id().contains(query)
+                        || module.description().toLowerCase(java.util.Locale.ROOT).contains(query))
+                .toList();
+    }
+
+    private static char searchCharacter(int key) {
+        if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) return (char) ('a' + key - GLFW.GLFW_KEY_A);
+        if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) return (char) ('0' + key - GLFW.GLFW_KEY_0);
+        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_UNDERSCORE) return ' ';
+        return 0;
     }
 
     private static boolean inside(double mouseX, double mouseY,
