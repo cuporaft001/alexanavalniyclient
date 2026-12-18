@@ -25,7 +25,12 @@ public final class HudRenderer {
             return;
         }
         for (HudModule module : ModuleManager.getEnabledHudModules()) {
+            int offsetX = module.setting("hud-offset-x") == null ? 0 : module.setting("hud-offset-x").intValue();
+            int offsetY = module.setting("hud-offset-y") == null ? 0 : module.setting("hud-offset-y").intValue();
+            graphics.pose().pushPose();
+            graphics.pose().translate(offsetX, offsetY, 0.0D);
             module.render(client, graphics);
+            graphics.pose().popPose();
         }
     }
 }
