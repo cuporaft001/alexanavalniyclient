@@ -81,6 +81,10 @@ public final class ClickGuiScreen extends Screen {
         graphics.drawString(font, "WHEEL  SCROLL", panelLeft + 260, bottom - 25, MUTED_COLOR, false);
         graphics.drawString(font, ModuleManager.getModules().size() + " MODULES",
                 right - 112, bottom - 25, HudRenderUtil.RED, false);
+        String profileLabel = "PROFILE  " + ProfileManager.activeProfile().toUpperCase(java.util.Locale.ROOT);
+        graphics.drawString(font, profileLabel, panelLeft + 365, bottom - 25, HudRenderUtil.RED, false);
+        graphics.drawString(font, "SAVE", panelLeft + 500, bottom - 25, MUTED_COLOR, false);
+        graphics.drawString(font, "LOAD", panelLeft + 550, bottom - 25, MUTED_COLOR, false);
     }
 
     private void drawCategories(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -282,6 +286,28 @@ public final class ClickGuiScreen extends Screen {
             }
         }
 
+        int bottom = panelTop + PANEL_HEIGHT;
+        if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 355, bottom - 38, 135, 24)) {
+            List<ProfileManager.Profile> profiles = ProfileManager.builtIns();
+            int current = -1;
+            for (int i = 0; i < profiles.size(); i++) {
+                if (profiles.get(i).id().equals(ProfileManager.activeProfile())) current = i;
+            }
+            ProfileManager.Profile next = profiles.get((current + 1) % profiles.size());
+            ProfileManager.applyBuiltIn(next.id(), Minecraft.getInstance());
+            selectedModule = null;
+            return true;
+        }
+        if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 493, bottom - 38, 45, 24)) {
+            ProfileManager.exportProfile("custom");
+            return true;
+        }
+        if (event.button() == 0 && inside(mouseX, mouseY, panelLeft + 543, bottom - 38, 45, 24)) {
+            List<String> profiles = ProfileManager.exportedProfiles();
+            if (!profiles.isEmpty()) ProfileManager.importProfile(profiles.getLast(), Minecraft.getInstance());
+            return true;
+        }
+
         int settingsX = panelLeft + 493;
         int settingsY = panelTop + 49 + 18 + 19 + 24;
         if (selectedModule != null && inside(mouseX, mouseY, settingsX, settingsY, 122, 25)) {
@@ -308,6 +334,7 @@ public final class ClickGuiScreen extends Screen {
                         setting.adjust(1);
                     }
                     ModuleManager.refreshCaches();
+                    ProfileManager.markCustom();
                     ConfigManager.save();
                     return true;
                 }
@@ -337,6 +364,7 @@ public final class ClickGuiScreen extends Screen {
                 bindingModule = null;
             } else {
                 module.toggle(Minecraft.getInstance());
+                ProfileManager.markCustom();
                 selectedModule = module;
                 ConfigManager.save();
             }
